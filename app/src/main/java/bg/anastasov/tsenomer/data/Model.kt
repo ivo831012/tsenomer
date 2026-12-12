@@ -18,7 +18,8 @@ data class Product(
     val target: Double? = null,
     val addedAt: Long,
     val lastChecked: Long,
-    val error: String? = null
+    val error: String? = null,
+    val thumb: Long = 0              // when the small picture was saved; 0 = none
 ) {
     val price: Double get() = history.last().p
 

@@ -38,7 +38,10 @@ object Checker {
     suspend fun checkOne(ctx: Context, p: Product, notify: Boolean): Product = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         try {
-            val r = PriceFetcher.fetch(p.url)
+            val r = Fetch.product(ctx, p.url)
+            if (p.thumb == 0L && r.image != null && Fetch.saveThumb(ctx, p.id, r.image)) {
+                Repo.update(p.id) { it.copy(thumb = System.currentTimeMillis()) }
+            }
             val old = p.price
             val changed = abs(r.price - old) >= 0.005
             Repo.update(p.id) { cur ->
@@ -83,7 +86,7 @@ object Checker {
                 body = "${p.name} — сега ${Fmt.price(new, p.currency)} вместо ${Fmt.price(old, p.currency)} в ${p.store}."
             }
         }
-        notify(ctx, p.id, title, body, down = new < old)
+        notify(ctx, p.id, title, body, down = new < old, thumb = Repo.thumbFile(p.id))
     }
 
     fun createChannel(ctx: Context) {
@@ -93,7 +96,7 @@ object Checker {
         })
     }
 
-    fun notify(ctx: Context, id: String, title: String, body: String, down: Boolean) {
+    fun notify(ctx: Context, id: String, title: String, body: String, down: Boolean, thumb: java.io.File? = null) {
         if (Build.VERSION.SDK_INT >= 33 &&
             ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         createChannel(ctx)
@@ -112,6 +115,7 @@ object Checker {
             .setColor(if (down) 0xFF0F4C4A.toInt() else 0xFFE2703A.toInt())
             .setContentIntent(open)
             .setAutoCancel(true)
+            .apply { thumb?.takeIf { it.exists() }?.let { f -> android.graphics.BitmapFactory.decodeFile(f.path)?.let { setLargeIcon(it) } } }
             .build()
         nm.notify(id.hashCode(), n)
     }

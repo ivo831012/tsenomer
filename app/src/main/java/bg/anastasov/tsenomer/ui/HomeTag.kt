@@ -155,6 +155,7 @@ private fun TagCard(p: Product, checking: Boolean, modifier: Modifier, onClick: 
             Modifier.fillMaxWidth().card(s, TagShape).padding(start = 34.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Thumb(p, 42.dp, RoundedCornerShape(8.dp), bordered = true)
             Column(Modifier.weight(1f)) {
                 Text(p.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = TextStyle(fontFamily = s.body, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = s.text))

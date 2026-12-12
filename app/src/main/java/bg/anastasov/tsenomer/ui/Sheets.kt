@@ -61,6 +61,9 @@ import androidx.compose.ui.unit.sp
 import bg.anastasov.tsenomer.BuildConfig
 import bg.anastasov.tsenomer.data.Checker
 import bg.anastasov.tsenomer.data.FetchError
+import bg.anastasov.tsenomer.data.FailKind
+import bg.anastasov.tsenomer.data.Fetch
+import bg.anastasov.tsenomer.data.Bg
 import bg.anastasov.tsenomer.data.Fmt
 import bg.anastasov.tsenomer.data.PriceFetcher
 import bg.anastasov.tsenomer.data.Repo
@@ -71,7 +74,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun Field(
     value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier,
-    keyboardNumber: Boolean = false, suffix: String? = null, trailing: (@Composable () -> Unit)? = null
+    keyboardNumber: Boolean = false, suffix: String? = null, trailing: (@Composable () -> Unit)? = null,
+    text: Boolean = false
 ) {
     val s = LocalSkin.current
     val shape = RoundedCornerShape(if (s.isTag) 14.dp else 16.dp)
@@ -87,7 +91,10 @@ fun Field(
                 value = value, onValueChange = onChange, singleLine = true,
                 textStyle = TextStyle(fontFamily = s.body, fontSize = 15.sp, color = s.text),
                 cursorBrush = SolidColor(if (s.isTag) s.text else s.accent),
-                keyboardOptions = KeyboardOptions(keyboardType = if (keyboardNumber) KeyboardType.Decimal else KeyboardType.Uri),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = when { keyboardNumber -> KeyboardType.Decimal; text -> KeyboardType.Text; else -> KeyboardType.Uri },
+                    capitalization = if (text) androidx.compose.ui.text.input.KeyboardCapitalization.Sentences else androidx.compose.ui.text.input.KeyboardCapitalization.None
+                ),
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -100,45 +107,74 @@ private sealed interface AddStep {
     data object Input : AddStep
     data object Loading : AddStep
     data class Found(val url: String, val r: PriceFetcher.Result) : AddStep
+    data class Manual(val url: String) : AddStep
+}
+
+/** A readable guess of the product name from its link: ".../tibast-zavesi-2br" → "Tibast zavesi 2br". */
+private fun nameFromUrl(url: String): String {
+    val seg = runCatching { java.net.URI(url).path }.getOrNull()?.trimEnd('/')?.substringAfterLast('/') ?: return ""
+    return seg.substringBeforeLast('.').replace(Regex("[-_+]+"), " ").replace(Regex("\\b\\d{5,}\\b"), "").trim()
+        .replaceFirstChar { it.uppercase() }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddSheet(ui: UiState, onDone: () -> Unit) {
     val s = LocalSkin.current
+    val ctx = LocalContext.current
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val clip = LocalClipboardManager.current
     var link by remember { mutableStateOf(ui.addLink) }
     var step by remember { mutableStateOf<AddStep>(AddStep.Input) }
     var error by remember { mutableStateOf<String?>(null) }
+    var canManual by remember { mutableStateOf(false) }
+    var slow by remember { mutableStateOf(false) }
     var target by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var manualPrice by remember { mutableStateOf("") }
 
-    fun close(after: () -> Unit = {}) {
-        scope.launch { state.hide() }.invokeOnCompletion { onDone(); after() }
+    fun close() {
+        scope.launch { state.hide() }.invokeOnCompletion { onDone() }
     }
 
+    fun normalized(): String? =
+        PriceFetcher.extractUrl(link) ?: link.trim().let { if (it.contains('.') && !it.contains(' ')) "https://$it" else null }
+
     fun check() {
-        val url = PriceFetcher.extractUrl(link) ?: link.trim().let { if (it.contains('.') && !it.contains(' ')) "https://$it" else null }
-        if (url == null) { error = "Това не прилича на линк към продукт"; return }
-        val dup = Repo.products.value.firstOrNull { it.url == url }
-        if (dup != null) { error = "Вече следиш този продукт"; return }
-        error = null
+        val url = normalized()
+        if (url == null) { error = "Това не прилича на линк към продукт"; canManual = false; return }
+        if (Repo.products.value.any { it.url == url }) { error = "Вече следиш този продукт"; canManual = false; return }
+        error = null; canManual = false; slow = false
         step = AddStep.Loading
         scope.launch {
             try {
-                val r = withContext(Dispatchers.IO) { PriceFetcher.fetch(url) }
+                val r = Fetch.product(ctx, url)
+                name = r.name
                 step = AddStep.Found(url, r)
             } catch (e: Exception) {
-                error = (e as? FetchError)?.message ?: "Нещо се обърка. Опитай пак."
+                val fe = e as? FetchError
+                error = fe?.message ?: "Нещо се обърка. Опитай пак."
+                canManual = fe?.kind != FailKind.NET
                 step = AddStep.Input
             }
         }
     }
 
+    fun added(p: bg.anastasov.tsenomer.data.Product, image: String?) {
+        if (image != null) Bg.scope.launch {
+            if (Fetch.saveThumb(ctx.applicationContext, p.id, image)) Repo.update(p.id) { it.copy(thumb = System.currentTimeMillis()) }
+        }
+        ui.toast = "Следя цената · ще проверявам на всеки ${Repo.settings.value.hours} ч"
+        close()
+    }
+
     LaunchedEffect(Unit) {
         if (link.isBlank()) clip.getText()?.text?.let { PriceFetcher.extractUrl(it) }?.let { link = it }
         if (ui.addLink.isNotBlank()) check()
+    }
+    LaunchedEffect(step) {
+        if (step == AddStep.Loading) { kotlinx.coroutines.delay(4000); slow = true }
     }
 
     ModalBottomSheet(
@@ -159,22 +195,30 @@ fun AddSheet(ui: UiState, onDone: () -> Unit) {
             AnimatedContent(
                 targetState = step,
                 transitionSpec = { (fadeIn() + scaleIn(spring(0.7f, 400f), initialScale = 0.94f)).togetherWith(fadeOut()) },
-                contentKey = { it is AddStep.Found },
+                contentKey = { when (it) { is AddStep.Found -> 1; is AddStep.Manual -> 2; else -> 0 } },
                 label = "add"
             ) { st ->
                 when (st) {
                     AddStep.Input, AddStep.Loading -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Label("Постави линка към продукта от сайта на магазина. Ще намеря името и цената сам.", s.muted, 14)
-                        Field(link, { link = it; error = null }, "https://…", trailing = {
+                        Field(link, { link = it; error = null; canManual = false }, "https://…", trailing = {
                             if (link.isEmpty()) Label("Постави", if (s.isTag) s.text else s.downText, 14, FontWeight.Bold,
                                 Modifier.tap { clip.getText()?.text?.let { link = PriceFetcher.extractUrl(it) ?: it } }.padding(10.dp))
                             else Box(Modifier.size(40.dp).tap { link = "" }, contentAlignment = Alignment.Center) { Icon(Ico.CLOSE, s.muted, 18.dp) }
                         })
                         if (error != null) Label(error!!, s.upText, 13, FontWeight.Medium)
+                        if (st == AddStep.Loading && slow) Label("Сайтът е по-упорит — отварям го в скрит браузър…", s.muted, 13)
                         ActionButton(
-                            if (st == AddStep.Loading) "Търся цената…" else "Намери цената", Ico.LINK, { check() },
+                            if (st == AddStep.Loading) "Търся цената…" else if (error != null) "Опитай пак" else "Намери цената", Ico.LINK, { check() },
                             Modifier.align(Alignment.CenterHorizontally), loading = st == AddStep.Loading, enabled = link.isNotBlank(), fill = true
                         )
+                        if (canManual && st == AddStep.Input) {
+                            val url = normalized()
+                            if (url != null) Label("Добави го и въведи цената сам", if (s.isTag) s.text else s.downText, 14, FontWeight.Bold,
+                                Modifier.align(Alignment.CenterHorizontally).tap {
+                                    name = nameFromUrl(url); manualPrice = ""; step = AddStep.Manual(url)
+                                }.padding(10.dp))
+                        }
                     }
                     is AddStep.Found -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(
@@ -185,22 +229,35 @@ fun AddSheet(ui: UiState, onDone: () -> Unit) {
                             val fg = if (s.isTag) s.text else s.onInk
                             val dim = if (s.isTag) s.muted else s.inkMuted
                             Label("НАМЕРИХ ГО · ${PriceFetcher.storeOf(st.url)}", dim, 12)
-                            Text(st.r.name, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                                style = TextStyle(fontFamily = s.body, fontWeight = FontWeight.Medium, fontSize = 16.sp, color = fg))
                             Text(Fmt.price(st.r.price, st.r.currency), style = TextStyle(fontFamily = s.display,
                                 fontWeight = if (s.isTag) FontWeight.ExtraBold else FontWeight.Normal, fontSize = 32.sp, color = fg))
                         }
+                        Label("Име (можеш да го смениш)", s.muted, 13)
+                        Field(name, { name = it }, st.r.name, text = true)
                         Label("Целева цена (по желание) — ще ти кажа специално, щом падне до нея.", s.muted, 13)
                         Field(target, { target = it }, "напр. ${Fmt.priceShort((st.r.price * 0.85).toInt().toDouble(), st.r.currency).substringBeforeLast(' ')}",
                             keyboardNumber = true, suffix = Fmt.symbol(st.r.currency))
                         ActionButton("Следи цената", Ico.CHECK, {
                             val t = PriceFetcher.number(target)?.takeIf { it > 0 }
-                            Repo.add(st.url, st.r, t)
-                            ui.toast = "Следя цената · ще проверявам на всеки ${Repo.settings.value.hours} ч"
-                            close()
+                            added(Repo.add(st.url, st.r, t, name), st.r.image)
                         }, Modifier.align(Alignment.CenterHorizontally), fill = true)
                         Label("Друг линк", s.muted, 14, FontWeight.Medium,
                             Modifier.align(Alignment.CenterHorizontally).tap { step = AddStep.Input; link = "" }.padding(10.dp))
+                    }
+                    is AddStep.Manual -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Label("Сайтът не дава цената на приложението. Добави продукта и въведи цената сам — " +
+                            "ще продължа да опитвам при всяка проверка, а от продукта можеш да я обновяваш с едно докосване.", s.muted, 14)
+                        Label("Име", s.muted, 13)
+                        Field(name, { name = it }, "напр. Храна за риби 400 г", text = true)
+                        Label("Цена сега", s.muted, 13)
+                        Field(manualPrice, { manualPrice = it }, "напр. 12,99", keyboardNumber = true, suffix = "€")
+                        val price = PriceFetcher.number(manualPrice)
+                        ActionButton("Следи цената", Ico.CHECK, {
+                            val r = PriceFetcher.Result(name.trim(), price!!, "EUR")
+                            added(Repo.add(st.url, r, null, name), null)
+                        }, Modifier.align(Alignment.CenterHorizontally), enabled = name.isNotBlank() && price != null && price > 0, fill = true)
+                        Label("Назад", s.muted, 14, FontWeight.Medium,
+                            Modifier.align(Alignment.CenterHorizontally).tap { step = AddStep.Input }.padding(10.dp))
                     }
                 }
             }

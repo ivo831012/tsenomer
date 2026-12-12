@@ -29,10 +29,10 @@ object Repo {
         _products.value = readProducts()
     }
 
-    fun add(url: String, r: PriceFetcher.Result, target: Double?): Product = synchronized(lock) {
+    fun add(url: String, r: PriceFetcher.Result, target: Double?, name: String = r.name): Product = synchronized(lock) {
         val now = System.currentTimeMillis()
         val p = Product(
-            id = UUID.randomUUID().toString(), url = url, name = r.name, store = PriceFetcher.storeOf(url),
+            id = UUID.randomUUID().toString(), url = url, name = name.trim().ifBlank { r.name }, store = PriceFetcher.storeOf(url),
             currency = r.currency, history = listOf(PricePoint(now, r.price)), target = target,
             addedAt = now, lastChecked = now
         )
@@ -46,7 +46,10 @@ object Repo {
 
     fun remove(id: String) = synchronized(lock) {
         save(readProducts().filterNot { it.id == id })
+        File(File(dir, "thumbs"), "$id.jpg").delete()
     }
+
+    fun thumbFile(id: String) = File(File(dir, "thumbs"), "$id.jpg")
 
     fun setSettings(f: (Settings) -> Settings) = synchronized(lock) {
         val s = f(_settings.value)
@@ -90,6 +93,7 @@ object Repo {
         p.target?.let { put("target", it) }
         put("addedAt", p.addedAt); put("lastChecked", p.lastChecked)
         p.error?.let { put("error", it) }
+        put("thumb", p.thumb)
     }
 
     private fun fromJson(o: JSONObject): Product {
@@ -101,7 +105,8 @@ object Repo {
             currency = o.optString("currency", "EUR"), history = hist,
             target = if (o.has("target")) o.getDouble("target") else null,
             addedAt = o.optLong("addedAt"), lastChecked = o.optLong("lastChecked"),
-            error = if (o.has("error")) o.getString("error") else null
+            error = if (o.has("error")) o.getString("error") else null,
+            thumb = o.optLong("thumb", 0)
         )
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -130,8 +131,11 @@ private fun HeroCard(p: Product?, a: Actions) {
         }
         val dropped = p.dropFromMax > 0.004
         Label(if (dropped) "НАЙ-ДОБРА ОФЕРТА ДНЕС" else "СЛЕДЯ ЦЕНАТА", s.inkMuted, 12, modifier = pad)
-        Text(p.name, modifier = pad, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            style = TextStyle(fontFamily = s.body, fontWeight = FontWeight.Medium, fontSize = 16.sp, color = s.onInk))
+        Row(pad, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(p.name, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                style = TextStyle(fontFamily = s.body, fontWeight = FontWeight.Medium, fontSize = 16.sp, color = s.onInk))
+            if (p.thumb != 0L) Thumb(p, 52.dp, RoundedCornerShape(16.dp))
+        }
         Row(pad, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             AnimatedContent(
                 targetState = Fmt.priceShort(p.price, p.currency),
@@ -166,8 +170,14 @@ private fun CalmRow(p: Product, last: Boolean, checking: Boolean, onClick: () ->
     val s = LocalSkin.current
     Column(Modifier.fillMaxWidth().tap(scaleTo = 0.98f, onClick = onClick)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (checking) Spinner(s.trendDot(p.trend), 10.dp)
-            else Box(Modifier.size(10.dp).clip(CircleShape).background(s.trendDot(p.trend)))
+            Box {
+                Thumb(p, 44.dp, RoundedCornerShape(12.dp))
+                Box(
+                    Modifier.align(Alignment.BottomEnd).offset(x = 3.dp, y = 3.dp).size(14.dp).clip(CircleShape)
+                        .background(s.surface).padding(2.dp).clip(CircleShape).background(s.trendDot(p.trend)),
+                    contentAlignment = Alignment.Center
+                ) { if (checking) Spinner(s.surface, 8.dp) }
+            }
             Column(Modifier.weight(1f)) {
                 Text(p.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = TextStyle(fontFamily = s.body, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = s.text))

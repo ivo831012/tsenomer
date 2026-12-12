@@ -32,7 +32,9 @@ enum class Ico(vararg val paths: String) {
     PASTE("M9 4h6v3H9z", "M15 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"),
     BATTERY("M3 8h15v8H3z", "M21 11v2", "M7 11v2", "M11 11v2"),
     SHARE("M12 3v12", "M7 8l5-5 5 5", "M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"),
-    DOWN("M6 9l6 6 6-6");
+    DOWN("M6 9l6 6 6-6"),
+    EDIT("M4 20h4L19 9l-4-4L4 16z", "M14 6l4 4"),
+    PEN("M12 20h9", "M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z");
 }
 
 private val cache = HashMap<Pair<Ico, Float>, ImageVector>()

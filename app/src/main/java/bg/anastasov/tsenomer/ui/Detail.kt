@@ -30,6 +30,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,6 +59,9 @@ fun Detail(p: Product, ui: UiState, a: Actions, onBack: () -> Unit, onDeleted: (
     val ctx = LocalContext.current
     var confirm by remember { mutableStateOf(false) }
     var editTarget by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
+    var manual by remember { mutableStateOf(false) }
+    var shareMenu by remember { mutableStateOf(false) }
     val now = System.currentTimeMillis()
     val checking = ui.checkingId == p.id
 
@@ -68,14 +73,37 @@ fun Detail(p: Product, ui: UiState, a: Actions, onBack: () -> Unit, onDeleted: (
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             RoundButton(Ico.BACK, "Назад", onBack)
             Label(p.store, s.muted, 14, FontWeight.Medium)
-            RoundButton(Ico.OPEN, "Отвори в магазина", { open(ctx, p.url) })
+            Box {
+                RoundButton(Ico.SHARE, "Сподели", { shareMenu = true })
+                DropdownMenu(
+                    expanded = shareMenu, onDismissRequest = { shareMenu = false },
+                    containerColor = s.surface, shape = RoundedCornerShape(if (s.isTag) 14.dp else 18.dp)
+                ) {
+                    DropdownMenuItem(
+                        text = { Label("Снимка с графиката", s.text, 15, FontWeight.Medium) },
+                        leadingIcon = { Icon(Ico.TAG, s.text, 18.dp) },
+                        onClick = { shareMenu = false; runCatching { Share.image(ctx, p, s) }.onFailure { ui.toast = "Не успях да направя снимката" } }
+                    )
+                    DropdownMenuItem(
+                        text = { Label("Само линка", s.text, 15, FontWeight.Medium) },
+                        leadingIcon = { Icon(Ico.LINK, s.text, 18.dp) },
+                        onClick = { shareMenu = false; Share.link(ctx, p) }
+                    )
+                }
+            }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(p.name, maxLines = 3, overflow = TextOverflow.Ellipsis, style = TextStyle(
-                fontFamily = s.display, fontWeight = if (s.isTag) FontWeight.Bold else FontWeight.Normal,
-                fontSize = if (s.isTag) 20.sp else 24.sp, lineHeight = if (s.isTag) 26.sp else 30.sp, color = s.text
-            ))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Thumb(p, 84.dp, RoundedCornerShape(if (s.isTag) 14.dp else 22.dp), bordered = s.isTag)
+                Row(Modifier.weight(1f).tap(scaleTo = 0.98f) { renaming = true }, verticalAlignment = Alignment.Top) {
+                    Text(p.name, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), style = TextStyle(
+                        fontFamily = s.display, fontWeight = if (s.isTag) FontWeight.Bold else FontWeight.Normal,
+                        fontSize = if (s.isTag) 18.sp else 22.sp, lineHeight = if (s.isTag) 24.sp else 28.sp, color = s.text
+                    ))
+                    Icon(Ico.PEN, s.muted, 16.dp, modifier = Modifier.padding(start = 8.dp, top = 4.dp))
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AnimatedContent(
                     targetState = Fmt.price(p.price, p.currency),
@@ -168,10 +196,37 @@ fun Detail(p: Product, ui: UiState, a: Actions, onBack: () -> Unit, onDeleted: (
         ActionButton("Провери сега", Ico.REFRESH, { a.checkOne(p.id) }, Modifier.align(Alignment.CenterHorizontally), loading = checking, fill = true)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GhostButton("В магазина", Ico.OPEN, { open(ctx, p.url) }, Modifier.weight(1f))
-            GhostButton("Спри", Ico.TRASH, { confirm = true }, Modifier.weight(1f), color = s.upText)
+            GhostButton("Ръчна цена", Ico.PEN, { manual = true }, Modifier.weight(1f))
         }
+        Label("Спри да следя този продукт", s.upText, 14, FontWeight.Bold,
+            Modifier.align(Alignment.CenterHorizontally).tap { confirm = true }.padding(10.dp))
         Spacer(Modifier.height(8.dp))
     }
+
+    if (renaming) InputDialog(
+        title = "Ново име", hint = "", initial = p.name, placeholder = "Име на продукта",
+        onDismiss = { renaming = false },
+        onSave = { n -> Repo.update(p.id) { it.copy(name = n) }; renaming = false; ui.toast = "Името е сменено" }
+    )
+    if (manual) InputDialog(
+        title = "Цена сега", hint = "Видя ли друга цена в магазина? Запиши я и ще я сложа в историята.",
+        initial = "", placeholder = Fmt.price(p.price, p.currency).substringBeforeLast(' '), number = true, suffix = Fmt.symbol(p.currency),
+        onDismiss = { manual = false },
+        onSave = { t ->
+            val v = PriceFetcher.number(t)
+            if (v != null && v > 0) {
+                val now2 = System.currentTimeMillis()
+                Repo.update(p.id) { cur ->
+                    cur.copy(
+                        history = if (kotlin.math.abs(cur.price - v) >= 0.005) cur.history + bg.anastasov.tsenomer.data.PricePoint(now2, v) else cur.history,
+                        lastChecked = now2, error = null
+                    )
+                }
+                ui.toast = "Записах ${Fmt.price(v, p.currency)}"
+            }
+            manual = false
+        }
+    )
 
     if (confirm) {
         AlertDialog(

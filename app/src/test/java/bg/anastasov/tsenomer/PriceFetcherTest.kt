@@ -4,6 +4,7 @@ import bg.anastasov.tsenomer.data.PriceFetcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PriceFetcherTest {
@@ -91,5 +92,34 @@ class PriceFetcherTest {
         assertNotNull(u)
         assertEquals("https://www.emag.bg/slushalki-sony/pd/D1/?ref=share", u)
         assertEquals("emag.bg", PriceFetcher.storeOf(u!!))
+    }
+
+    @Test fun images() {
+        val ld = """<script type="application/ld+json">{"@type":"Product","name":"A","image":["https://x.bg/a.jpg"],"offers":{"price":"1.00"}}</script>"""
+        assertEquals("https://x.bg/a.jpg", PriceFetcher.parse(ld)!!.image)
+        val ldObj = """<script type="application/ld+json">{"@type":"Product","name":"A","image":{"@type":"ImageObject","url":"/img/b.png"},"offers":{"price":2}}</script>"""
+        assertEquals("/img/b.png", PriceFetcher.parse(ldObj)!!.image)
+        assertEquals("https://shop.bg/img/b.png", PriceFetcher.absolute("https://shop.bg/p/1", "/img/b.png"))
+        assertEquals("https://cdn.shop.bg/c.jpg", PriceFetcher.absolute("https://shop.bg/p/1", "//cdn.shop.bg/c.jpg"))
+        val og = """<meta property="og:title" content="B"><meta property="og:image" content="https://x.bg/og.jpg?v=1&amp;w=600"><meta property="product:price:amount" content="5">"""
+        assertEquals("https://x.bg/og.jpg?v=1&w=600", PriceFetcher.parse(og)!!.image)
+    }
+
+    @Test fun shopify() {
+        val json = """{"id":1,"title":"Храна за риби","handle":"fish-400gr","price":1299,
+            "featured_image":"//cdn.shopify.com/s/files/fish.jpg",
+            "variants":[{"id":111,"title":"200 гр","price":799,"available":true},
+                        {"id":63896024383837,"title":"400 гр","price":1299,"available":true,"featured_image":{"src":"https://cdn.shopify.com/s/files/fish400.jpg"}}]}"""
+        val r = PriceFetcher.parseShopify(json, "63896024383837", "eur")!!
+        assertEquals("Храна за риби – 400 гр", r.name)
+        assertEquals(12.99, r.price, 0.001)
+        assertEquals("EUR", r.currency)
+        assertEquals("https://cdn.shopify.com/s/files/fish400.jpg", r.image)
+        val def = PriceFetcher.parseShopify(json, null, "BGN")!!
+        assertEquals(7.99, def.price, 0.001)
+        assertEquals("//cdn.shopify.com/s/files/fish.jpg", def.image)
+        val single = """{"title":"Книга","price":2490,"variants":[{"id":5,"title":"Default Title","price":2490}]}"""
+        assertEquals("Книга", PriceFetcher.parseShopify(single, "5", "EUR")!!.name)
+        assertTrue(PriceFetcher.isShopify("https://pet.bg/products/fish-400gr?variant=1"))
     }
 }
