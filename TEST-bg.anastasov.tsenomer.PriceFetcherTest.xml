@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="bg.anastasov.tsenomer.PriceFetcherTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-12T21:48:19" hostname="runnervm5g69j" time="0.092">
+  <properties/>
+  <testcase name="numbers" classname="bg.anastasov.tsenomer.PriceFetcherTest" time="0.05"/>
+  <testcase name="jsonLdProduct" classname="bg.anastasov.tsenomer.PriceFetcherTest" time="0.019"/>
+  <testcase name="openGraphMeta" classname="bg.anastasov.tsenomer.PriceFetcherTest" time="0.001"/>
+  <testcase name="microdataTextOnly" classname="bg.anastasov.tsenomer.PriceFetcherTest" time="0.003"/>
+  <testcase name="images" classname="bg.anastasov.tsenomer.PriceFetcherTest" time="0.004"/>
+  <testcase name="jsonLdGraphAndOfferList" classname="bg.anastasov.tsenomer.PriceFetcherTest" time="0.001"/>
+  <testcase name="microdata" classname="bg.anastasov.tsenomer.PriceFetcherTest" time="0.001"/>
+  <testcase name="aggregateOffer" classname="bg.anastasov.tsenomer.PriceFetcherTest" time="0.0"/>
+  <testcase name="extractUrlAndStore" classname="bg.anastasov.tsenomer.PriceFetcherTest" time="0.001"/>
+  <testcase name="shopify" classname="bg.anastasov.tsenomer.PriceFetcherTest" time="0.01"/>
+  <testcase name="noPrice" classname="bg.anastasov.tsenomer.PriceFetcherTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
