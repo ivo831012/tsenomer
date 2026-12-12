@@ -222,6 +222,7 @@ object PriceFetcher {
     fun number(raw: String): Double? {
         val s = raw.replace(" ", "").replace(" ", "").replace(" ", "")
             .replace(Regex("[^0-9.,]"), "")
+            .trim('.', ',')   // "лв." leaves a stray dot at the end
         if (s.isEmpty() || s.none { it.isDigit() }) return null
         val lastDot = s.lastIndexOf('.')
         val lastComma = s.lastIndexOf(',')
