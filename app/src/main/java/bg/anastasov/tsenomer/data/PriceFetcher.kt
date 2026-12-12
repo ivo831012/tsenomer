@@ -32,6 +32,11 @@ object PriceFetcher {
     /** Pulls the first link out of shared text like "Виж това! https://…". */
     fun extractUrl(text: String): String? = urlRe.find(text)?.value?.trimEnd('.', ',', ')', ']', '!', '?')
 
+    init {
+        // Some shops set a cookie on the first visit and redirect; keep cookies between requests.
+        if (java.net.CookieHandler.getDefault() == null) java.net.CookieHandler.setDefault(java.net.CookieManager())
+    }
+
     fun fetch(url: String): Result {
         val html = download(url)
         return parse(html) ?: throw FetchError("Не намерих цена на тази страница")
