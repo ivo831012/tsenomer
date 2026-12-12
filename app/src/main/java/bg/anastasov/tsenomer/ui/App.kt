@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -62,6 +63,10 @@ class UiState {
     var checkingId by mutableStateOf<String?>(null)
     var filter by mutableStateOf<Trend?>(null)
     var toast by mutableStateOf<String?>(null)
+    var update by mutableStateOf<bg.anastasov.tsenomer.data.UpdateInfo?>(null)
+    var updChecking by mutableStateOf(false)
+    var updChecked by mutableStateOf(false)
+    var updProgress by mutableStateOf<Float?>(null)
 }
 
 @Composable
@@ -91,6 +96,7 @@ fun App(onDark: (Boolean) -> Unit) {
     LaunchedEffect(Incoming.productId) {
         Incoming.productId?.let { id -> if (products.any { it.id == id }) ui.openId = id; Incoming.productId = null }
     }
+    LaunchedEffect(Unit) { Updates.check(ctx, ui, scope, silent = true) }
     LaunchedEffect(ui.toast) { if (ui.toast != null) { delay(2600); ui.toast = null } }
 
     val actions = remember {
@@ -161,12 +167,22 @@ fun App(onDark: (Boolean) -> Unit) {
                     }
                 }
 
+                // New version banner (home screen only)
+                AnimatedVisibility(
+                    visible = ui.update != null && ui.openId == null && !ui.showSettings,
+                    enter = slideInVertically(spring(0.7f, 400f)) { it } + fadeIn(),
+                    exit = slideOutVertically { it } + fadeOut(),
+                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 96.dp)
+                ) {
+                    ui.update?.let { u -> UpdateCard(u, ui.updProgress, { Updates.install(ctx, ui, scope) }, compact = true) }
+                }
+
                 // Toast
                 AnimatedVisibility(
                     visible = ui.toast != null,
                     enter = slideInVertically(spring(0.6f, 500f)) { it } + fadeIn(),
                     exit = slideOutVertically { it } + fadeOut(),
-                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 96.dp, start = 24.dp, end = 24.dp)
+                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (ui.update != null && ui.openId == null) 190.dp else 96.dp, start = 24.dp, end = 24.dp)
                 ) {
                     val text = remember(ui.toast) { ui.toast ?: "" }
                     Box(
@@ -179,7 +195,7 @@ fun App(onDark: (Boolean) -> Unit) {
             }
 
             if (ui.showAdd) AddSheet(ui, onDone = { ui.showAdd = false; actions.added() })
-            if (ui.showSettings) SettingsSheet(onDismiss = { ui.showSettings = false })
+            if (ui.showSettings) SettingsSheet(ui, onDismiss = { ui.showSettings = false })
         }
     }
 

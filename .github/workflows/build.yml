@@ -44,7 +44,10 @@ jobs:
           name: Ценомер 1.0.${{ github.run_number }}
           make_latest: true
           files: Tsenomer.apk
-          body: Свали Tsenomer.apk и го отвори на телефона, за да го инсталираш. Ако вече е инсталирано, новата версия се слага отгоре и продуктите остават.
+          body: |
+            ${{ github.event.head_commit.message }}
+
+            Свали Tsenomer.apk и го отвори на телефона, или обнови от самото приложение (Настройки → Обновяване). Продуктите остават.
       - name: Report status
         if: always()
         env:

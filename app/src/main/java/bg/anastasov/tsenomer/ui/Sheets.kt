@@ -267,9 +267,10 @@ fun AddSheet(ui: UiState, onDone: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsSheet(onDismiss: () -> Unit) {
+fun SettingsSheet(ui: UiState, onDismiss: () -> Unit) {
     val s = LocalSkin.current
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     val st by Repo.settings.collectAsState()
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var batteryTick by remember { mutableIntStateOf(0) }
@@ -340,6 +341,14 @@ fun SettingsSheet(onDismiss: () -> Unit) {
                     }, Modifier.weight(1f))
                 }
             }
+
+            Section("Обновяване")
+            val u = ui.update
+            if (u != null) UpdateCard(u, ui.updProgress, { Updates.install(ctx, ui, scope) })
+            else GhostButton(
+                when { ui.updChecking -> "Проверявам…"; ui.updChecked -> "Имаш последната версия · провери пак"; else -> "Провери за нова версия" },
+                Ico.REFRESH, { Updates.check(ctx, ui, scope, silent = false) }, Modifier.fillMaxWidth()
+            )
 
             Spacer(Modifier.height(6.dp))
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
