@@ -63,9 +63,9 @@ object Updates {
 @Composable
 fun UpdateCard(u: UpdateInfo, progress: Float?, onInstall: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
     val s = LocalSkin.current
-    val bg = if (s.isTag) s.accent else s.ink
-    val fg = if (s.isTag) androidx.compose.ui.graphics.Color(0xFF1B1B1B) else s.onInk
-    val dim = if (s.isTag) androidx.compose.ui.graphics.Color(0xFF3D3A34) else s.inkMuted
+    val bg = if (s.isTag) s.accent else s.hero
+    val fg = if (s.isTag) androidx.compose.ui.graphics.Color(0xFF1B1B1B) else s.onHero
+    val dim = if (s.isTag) androidx.compose.ui.graphics.Color(0xFF3D3A34) else s.heroMuted
     Column(
         modifier.fillMaxWidth().card(s, RoundedCornerShape(if (s.isTag) 16.dp else 20.dp), bg)
             .tap(scaleTo = 0.98f, onClick = onInstall).padding(16.dp),

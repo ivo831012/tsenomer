@@ -222,12 +222,12 @@ fun AddSheet(ui: UiState, onDone: () -> Unit) {
                     }
                     is AddStep.Found -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(
-                            Modifier.fillMaxWidth().card(s, if (s.isTag) TagShape else RoundedCornerShape(22.dp), if (s.isTag) s.surface else s.ink)
+                            Modifier.fillMaxWidth().card(s, if (s.isTag) TagShape else RoundedCornerShape(22.dp), s.hero)
                                 .padding(start = if (s.isTag) 22.dp else 18.dp, end = 18.dp, top = 16.dp, bottom = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            val fg = if (s.isTag) s.text else s.onInk
-                            val dim = if (s.isTag) s.muted else s.inkMuted
+                            val fg = s.onHero
+                            val dim = s.heroMuted
                             Label("НАМЕРИХ ГО · ${PriceFetcher.storeOf(st.url)}", dim, 12)
                             Text(Fmt.price(st.r.price, st.r.currency), style = TextStyle(fontFamily = s.display,
                                 fontWeight = if (s.isTag) FontWeight.ExtraBold else FontWeight.Normal, fontSize = 32.sp, color = fg))
@@ -296,6 +296,7 @@ fun SettingsSheet(ui: UiState, onDismiss: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SkinCard("Спокоен", "c", st.skin == "c", Modifier.weight(1f)) { Repo.setSettings { it.copy(skin = "c") } }
                 SkinCard("Етикет", "b", st.skin == "b", Modifier.weight(1f)) { Repo.setSettings { it.copy(skin = "b") } }
+                SkinCard("Нощен полет", "d", st.skin == "d", Modifier.weight(1f)) { Repo.setSettings { it.copy(skin = "d") } }
             }
             Segmented(listOf("auto" to "Автоматично", "light" to "Светло", "dark" to "Тъмно"), st.mode) { v -> Repo.setSettings { it.copy(mode = v) } }
 
@@ -369,7 +370,7 @@ private fun Section(text: String) {
 @Composable
 private fun SkinCard(title: String, id: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val s = LocalSkin.current
-    val preview = Skins.pick(id, false)
+    val preview = Skins.pick(id, id == "d")
     val shape = RoundedCornerShape(18.dp)
     val ring by animateColorAsState(if (selected) (if (s.isTag) s.ink else s.accent) else Color.Transparent, label = "ring")
     Column(
@@ -377,7 +378,13 @@ private fun SkinCard(title: String, id: String, selected: Boolean, modifier: Mod
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // mini preview of the look
-        if (id == "c") {
+        if (id == "d") {
+            Box(Modifier.width(54.dp).height(26.dp)) {
+                Text("−48 €", style = TextStyle(fontFamily = Oswald, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = preview.text))
+            }
+            Box(Modifier.fillMaxWidth().height(22.dp).clip(RoundedCornerShape(8.dp)).background(preview.surface).border(1.dp, preview.edge, RoundedCornerShape(8.dp)))
+            Box(Modifier.fillMaxWidth().height(16.dp).clip(CircleShape).background(preview.accent))
+        } else if (id == "c") {
             Box(Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(10.dp)).background(preview.ink).padding(8.dp)) {
                 Box(Modifier.width(40.dp).height(6.dp).clip(CircleShape).background(preview.heroLine))
             }
@@ -388,8 +395,9 @@ private fun SkinCard(title: String, id: String, selected: Boolean, modifier: Mod
             Box(Modifier.fillMaxWidth().height(22.dp).hardShadow(TagShape, 2.dp, preview.ink).clip(TagShape).background(Color.White).border(1.5.dp, preview.ink, TagShape))
             Box(Modifier.fillMaxWidth().height(16.dp).hardShadow(RoundedCornerShape(6.dp), 2.dp, preview.ink).clip(RoundedCornerShape(6.dp)).background(preview.accent).border(1.5.dp, preview.ink, RoundedCornerShape(6.dp)))
         }
-        Text(title, style = TextStyle(fontFamily = preview.display, fontWeight = if (id == "b") FontWeight.ExtraBold else FontWeight.Normal,
-            fontSize = 15.sp, color = preview.text))
+        Text(title, maxLines = 1, style = TextStyle(fontFamily = preview.display,
+            fontWeight = when (id) { "b" -> FontWeight.ExtraBold; "d" -> FontWeight.Medium; else -> FontWeight.Normal },
+            fontSize = if (id == "b") 13.sp else 15.sp, color = preview.text))
     }
 }
 
@@ -427,7 +435,7 @@ private fun Toggle(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
             Modifier.size(48.dp, 28.dp).clip(CircleShape).background(track)
                 .then(if (s.isTag) Modifier.border(2.dp, s.ink, CircleShape) else Modifier)
         ) {
-            Box(Modifier.padding(start = knobX, top = 3.dp).size(22.dp).clip(CircleShape).background(if (s.isTag) s.ink else Color.White))
+            Box(Modifier.padding(start = knobX, top = 3.dp).size(22.dp).clip(CircleShape).background(if (s.isTag) s.ink else if (on) s.onInk else Color.White))
         }
     }
 }

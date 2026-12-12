@@ -58,9 +58,10 @@ object Share {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val tag = skin.isTag
-        val display = if (tag) font(ctx, R.font.unbounded, 800) else font(ctx, R.font.prata, 400)
-        val body = if (tag) font(ctx, R.font.onest, 500) else font(ctx, R.font.golos, 500)
-        val bold = if (tag) font(ctx, R.font.onest, 700) else font(ctx, R.font.golos, 700)
+        val display = when (skin.id) { "b" -> font(ctx, R.font.unbounded, 800); "d" -> font(ctx, R.font.oswald, 700); else -> font(ctx, R.font.prata, 400) }
+        val bodyId = when (skin.id) { "b" -> R.font.onest; "d" -> R.font.manrope; else -> R.font.golos }
+        val body = font(ctx, bodyId, 500)
+        val bold = font(ctx, bodyId, 700)
         val bg = skin.bg.toArgb(); val text = skin.text.toArgb(); val muted = skin.muted.toArgb()
         val ink = skin.ink.toArgb()
         c.drawColor(bg)
@@ -113,11 +114,11 @@ object Share {
 
         // chart card
         val card = RectF(pad, y, w - pad, y + 420f)
-        val cardColor = if (tag) skin.surface.toArgb() else ink
+        val cardColor = skin.hero.toArgb()
         if (tag) c.drawRoundRect(RectF(card.left + 10, card.top + 10, card.right + 10, card.bottom + 10), 36f, 36f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink })
         c.drawRoundRect(card, 44f, 44f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = cardColor })
         if (tag) c.drawRoundRect(card, 44f, 44f, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 5f; color = ink })
-        val faint = if (tag) muted else skin.inkMuted.toArgb()
+        val faint = skin.heroMuted.toArgb()
         c.drawText("ИСТОРИЯ НА ЦЕНАТА", card.left + 44f, card.top + 70f, paint(bold, 28f, faint))
         val since = "от ${Fmt.date(p.addedAt)}"
         val sP = paint(body, 28f, faint)

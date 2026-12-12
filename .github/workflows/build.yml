@@ -28,6 +28,9 @@ jobs:
           curl -fsSL -o app/src/main/res/font/golos.ttf "$F/golostext/GolosText%5Bwght%5D.ttf"
           curl -fsSL -o app/src/main/res/font/unbounded.ttf "$F/unbounded/Unbounded%5Bwght%5D.ttf"
           curl -fsSL -o app/src/main/res/font/onest.ttf "$F/onest/Onest%5Bwght%5D.ttf"
+          curl -fsSL -o app/src/main/res/font/oswald.ttf "$F/oswald/Oswald%5Bwght%5D.ttf"
+          curl -fsSL -o app/src/main/res/font/manrope.ttf "$F/manrope/Manrope%5Bwght%5D.ttf"
+          curl -fsSL -o app/src/main/res/font/jetbrains.ttf "$F/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf"
           ls -la app/src/main/res/font
       - name: Test and build
         env:

@@ -23,6 +23,18 @@ val Unbounded = FontFamily(
     Font(R.font.unbounded, FontWeight.Bold),
     Font(R.font.unbounded, FontWeight.ExtraBold)
 )
+val Oswald = FontFamily(
+    Font(R.font.oswald, FontWeight.Medium),
+    Font(R.font.oswald, FontWeight.Bold)
+)
+val Manrope = FontFamily(
+    Font(R.font.manrope, FontWeight.Normal),
+    Font(R.font.manrope, FontWeight.Medium),
+    Font(R.font.manrope, FontWeight.SemiBold),
+    Font(R.font.manrope, FontWeight.Bold),
+    Font(R.font.manrope, FontWeight.ExtraBold)
+)
+val Mono = FontFamily(Font(R.font.jetbrains, FontWeight.Medium))
 val Onest = FontFamily(
     Font(R.font.onest, FontWeight.Normal),
     Font(R.font.onest, FontWeight.Medium),
@@ -52,8 +64,13 @@ data class Skin(
     val body: FontFamily,
     val border: Dp,           // 0 for C, 2dp for B
     val shadow: Dp,           // hard offset shadow for B
+    val edge: Color = Color.Unspecified,   // border colour when it isn't ink (D)
+    val hero: Color = ink,    // highlighted blocks (hero card, chart card)
+    val onHero: Color = onInk,
+    val heroMuted: Color = inkMuted,
 ) {
     val isTag get() = id == "b"
+    val isNight get() = id == "d"
     fun trendText(t: Trend) = when (t) { Trend.DOWN -> downText; Trend.UP -> upText; Trend.SAME -> sameText }
     fun trendDot(t: Trend) = when (t) { Trend.DOWN -> downDot; Trend.UP -> upDot; Trend.SAME -> sameDot }
     fun trendBg(t: Trend) = when (t) { Trend.DOWN -> downBg; Trend.UP -> upBg; Trend.SAME -> sameBg }
@@ -89,7 +106,8 @@ object Skins {
         downText = Color(0xFF14532D), downDot = Color(0xFF1E7A46), downBg = Color(0xFFC8F0D4),
         upText = Color(0xFF8A1020), upDot = Color(0xFFD7263D), upBg = Color(0xFFFFD6D9),
         sameText = Color(0xFF3D3A34), sameDot = Color(0xFF9A948A), sameBg = Color(0xFFECE6DA),
-        display = Unbounded, body = Onest, border = 2.dp, shadow = 4.dp
+        display = Unbounded, body = Onest, border = 2.dp, shadow = 4.dp,
+        hero = Color.White, onHero = Color(0xFF1B1B1B), heroMuted = Color(0xFF5E5A52)
     )
     val tagDark = tagLight.copy(
         dark = true,
@@ -98,10 +116,36 @@ object Skins {
         ink = Color(0xFFF3EEE4), onInk = Color(0xFF151412), inkMuted = Color(0xFF5E5A52),
         downText = Color(0xFFA6EBBE), downDot = Color(0xFF3FBF73), downBg = Color(0xFF1C3A27),
         upText = Color(0xFFFFB3B9), upDot = Color(0xFFFF5A6B), upBg = Color(0xFF4A1C22),
-        sameText = Color(0xFFD9D2C4), sameDot = Color(0xFF8A847A), sameBg = Color(0xFF2E2A24)
+        sameText = Color(0xFFD9D2C4), sameDot = Color(0xFF8A847A), sameBg = Color(0xFF2E2A24),
+        hero = Color(0xFF221F1B), onHero = Color(0xFFF3EEE4), heroMuted = Color(0xFFB8B0A2)
+    )
+
+    val nightDark = Skin(
+        id = "d", dark = true,
+        bg = Color(0xFF020930), surface = Color(0x12F2F2F2), soft = Color(0x1FF2F2F2),
+        text = Color(0xFFF2F2F2), muted = Color(0xFFB9BCCB),
+        ink = Color(0xFFF2F2F2), onInk = Color(0xFF020930), inkMuted = Color(0xFFB9BCCB),
+        accent = Color(0xFFFF5A1F), onAccent = Color(0xFF020930), heroLine = Color(0xFFFF5A1F),
+        downText = Color(0xFFFF7A45), downDot = Color(0xFFFF5A1F), downBg = Color(0x33FF5A1F),
+        upText = Color(0xFFB9BCCB), upDot = Color(0xFF8C93B8), upBg = Color(0x1FF2F2F2),
+        sameText = Color(0xFF8C93B8), sameDot = Color(0xFF4A5180), sameBg = Color(0x14F2F2F2),
+        display = Oswald, body = Manrope, border = 1.dp, shadow = 0.dp,
+        edge = Color(0x1FF2F2F2), hero = Color(0xFF0B1550), onHero = Color(0xFFF2F2F2), heroMuted = Color(0xFFB9BCCB)
+    )
+    val nightLight = nightDark.copy(
+        dark = false,
+        bg = Color(0xFFF2F2F2), surface = Color.White, soft = Color(0xFFE4E5EC),
+        text = Color(0xFF020930), muted = Color(0xFF4A5070),
+        ink = Color(0xFF020930), onInk = Color(0xFFF2F2F2), inkMuted = Color(0xFFB9BCCB),
+        downText = Color(0xFFC63E0C), downDot = Color(0xFFFF5A1F), downBg = Color(0x26FF5A1F),
+        upText = Color(0xFF4A5070), upDot = Color(0xFF8C93B8), upBg = Color(0xFFE4E5EC),
+        sameText = Color(0xFF6A7090), sameDot = Color(0xFFB9BCCB), sameBg = Color(0xFFECEDF2),
+        edge = Color(0x1F020930), hero = Color(0xFF020930), onHero = Color(0xFFF2F2F2), heroMuted = Color(0xFFB9BCCB)
     )
 
     fun pick(id: String, dark: Boolean) = when {
+        id == "d" && dark -> nightDark
+        id == "d" -> nightLight
         id == "b" && dark -> tagDark
         id == "b" -> tagLight
         dark -> calmDark

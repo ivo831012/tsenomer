@@ -120,17 +120,17 @@ fun Detail(p: Product, ui: UiState, a: Actions, onBack: () -> Unit, onDeleted: (
         }
 
         // Chart
-        val chartBg = if (s.isTag) s.surface else s.ink
+        val chartBg = s.hero
         val line = if (s.isTag) s.text else s.heroLine
         val fill = if (s.isTag) s.accent.copy(alpha = 0.55f) else s.heroLine.copy(alpha = 0.22f)
-        val faint = if (s.isTag) s.muted else s.inkMuted
+        val faint = s.heroMuted
         Column(Modifier.fillMaxWidth().card(s, RoundedCornerShape(if (s.isTag) 18.dp else 24.dp), chartBg).padding(vertical = 16.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Label("ИСТОРИЯ НА ЦЕНАТА", faint, 12)
                 Label("от ${Fmt.date(p.addedAt)}", faint, 12)
             }
             val from = minOf(p.history.first().t - 3600_000L * 6, now - 3600_000L * 12)
-            PriceChart(p.history, from, now, line, fill, Modifier.fillMaxWidth().height(150.dp).padding(top = 10.dp), dot = if (s.isTag) s.text else s.onInk)
+            PriceChart(p.history, from, now, line, fill, Modifier.fillMaxWidth().height(150.dp).padding(top = 10.dp), dot = if (s.isTag) s.text else s.onHero)
         }
 
         // Stats

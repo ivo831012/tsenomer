@@ -82,7 +82,7 @@ fun Modifier.card(skin: Skin, shape: Shape, color: Color = skin.surface): Modifi
     this.hardShadow(shape, skin.shadow, skin.ink)
         .clip(shape)
         .background(color)
-        .then(if (skin.border > 0.dp) Modifier.border(skin.border, skin.ink, shape) else Modifier)
+        .then(if (skin.border > 0.dp) Modifier.border(skin.border, if (skin.edge != Color.Unspecified) skin.edge else skin.ink, shape) else Modifier)
 
 @Composable
 fun Spinner(color: Color, size: Dp = 20.dp) {
@@ -109,9 +109,15 @@ fun RoundButton(ico: Ico, label: String, onClick: () -> Unit, spinning: Boolean 
     val bg = when {
         s.isTag && filled -> s.accent
         s.isTag -> s.surface
+        s.isNight -> Color.Transparent
         else -> s.soft
     }
-    val fg = if (s.isTag) (if (filled) s.onAccent else s.text) else (if (s.dark) s.downText else s.ink)
+    val fg = when {
+        s.isTag -> if (filled) s.onAccent else s.text
+        s.isNight -> s.text
+        s.dark -> s.downText
+        else -> s.ink
+    }
     Box(
         Modifier
             .size(size)
@@ -119,7 +125,7 @@ fun RoundButton(ico: Ico, label: String, onClick: () -> Unit, spinning: Boolean 
             .semantics { contentDescription = label }
             .clip(shape)
             .background(bg)
-            .then(if (s.isTag) Modifier.border(2.dp, s.ink, shape) else Modifier),
+            .then(if (s.isTag) Modifier.border(2.dp, s.ink, shape) else if (s.isNight) Modifier.border(1.dp, s.ink.copy(alpha = 0.35f), shape) else Modifier),
         contentAlignment = Alignment.Center
     ) {
         Spinning(spinning) { Icon(ico, fg, 20.dp, stroke = if (s.isTag) 2.4f else 2f) }

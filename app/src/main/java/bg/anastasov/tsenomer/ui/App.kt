@@ -158,7 +158,11 @@ fun App(onDark: (Boolean) -> Unit) {
                 ) { id ->
                     val p = id?.let { pid -> products.firstOrNull { it.id == pid } }
                     if (p == null) {
-                        if (skin.isTag) HomeTag(products, ui, actions) else HomeCalm(products, ui, actions)
+                        when (skin.id) {
+                            "b" -> HomeTag(products, ui, actions)
+                            "d" -> HomeNight(products, ui, actions)
+                            else -> HomeCalm(products, ui, actions)
+                        }
                     } else {
                         Detail(p, ui, actions, onBack = { ui.openId = null }, onDeleted = {
                             ui.openId = null
